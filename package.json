@@ -28,6 +28,10 @@
       "plugins/*"
     ]
   },
+  "dependencies": {
+    "@backstage/plugin-jenkins": "^0.9.10",
+    "@backstage/plugin-jenkins-backend": "^0.4.5"
+  },
   "devDependencies": {
     "@backstage/cli": "^0.34.2",
     "@backstage/e2e-test-utils": "^0.1.1",

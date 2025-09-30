@@ -1,0 +1,41 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: devops-auto-template
+  title: DevOps Auto Template
+  description: Template to create a GitHub repo with Docker, GitHub Actions, Trivy, and Prometheus
+spec:
+  owner: team@example.com
+  type: service
+
+  parameters:
+    - title: Project Name
+      description: Name of your project
+      type: string
+      name: projectName
+
+    - title: Docker Image Name
+      description: Name of Docker image
+      type: string
+      name: dockerImage
+
+    - title: Enable Prometheus
+      description: Add Prometheus metrics
+      type: boolean
+      name: monitoring
+
+  steps:
+    - id: create-repo
+      name: Create GitHub Repository
+      action: github:repo:create
+      input:
+        name: '{{ parameters.projectName }}'
+        private: true
+
+    - id: add-devops-template
+      name: Copy DevOps Template
+      action: devops-auto-template-action
+      input:
+        projectName: '{{ parameters.projectName }}'
+        dockerImage: '{{ parameters.dockerImage }}'
+        monitoring: '{{ parameters.monitoring }}'

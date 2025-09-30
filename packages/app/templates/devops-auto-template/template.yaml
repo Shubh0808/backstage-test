@@ -1,0 +1,122 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: devops-auto-template
+  title: DevOps Auto Template with Jenkins
+  description: Scaffold a repo, publish to GitHub, create a Jenkins job, and register in the catalog
+spec:
+  owner: team@example.com
+  type: service
+
+  parameters:
+    - title: Repository
+      required: [repoOwner, projectName, repoVisibility]
+      properties:
+        repoOwner:
+          type: string
+          title: GitHub Owner
+          description: GitHub organization or user
+        projectName:
+          type: string
+          title: Project Name
+          description: Base name for the repository
+        repoVisibility:
+          type: string
+          title: Repository Visibility
+          enum: [private, public, internal]
+          default: private
+
+    - title: App configuration
+      required: [dockerImage, monitoring]
+      properties:
+        dockerImage:
+          type: string
+          title: Docker Image Name
+          description: Name of the Docker image to use
+        monitoring:
+          type: boolean
+          title: Enable Prometheus
+          description: Include Prometheus configuration
+
+    - title: Jenkins
+      required: [jenkinsCredentialsId]
+      properties:
+        jenkinsCredentialsId:
+          type: string
+          title: Jenkins Credentials ID
+          description: Credentials in Jenkins used to checkout the repo (e.g. github-creds)
+          default: github-creds
+        jenkinsFolder:
+          type: string
+          title: Jenkins Folder (optional)
+          description: Optional folder path under which to create the job
+
+  steps:
+    - id: generateUuid
+      name: Generate UUID
+      action: util:uuid
+
+    - id: fetchBase
+      name: Fetch Template
+      action: fetch:template
+      input:
+        url: ./
+        targetPath: .
+        cookiecutterCompat: true
+        values:
+          projectName: ${{ parameters.projectName }}
+          dockerImage: ${{ parameters.dockerImage }}
+          monitoring: ${{ parameters.monitoring }}
+
+    - id: publish
+      name: Publish to GitHub
+      action: publish:github
+      input:
+        repoUrl: github.com?owner=${{ parameters.repoOwner }}&repo=${{ parameters.projectName }}-${{ steps.generateUuid.output.uuid }}
+        repoVisibility: ${{ parameters.repoVisibility }}
+        defaultBranch: main
+
+    - id: createJenkinsJob
+      name: Create Jenkins Job
+      action: jenkins:job:create
+      input:
+        jobName: ${{ parameters.projectName }}-${{ steps.generateUuid.output.uuid }}
+        folder: ${{ parameters.jenkinsFolder }}
+        configXml: |
+          <flow-definition plugin="workflow-job">
+            <description>Pipeline for ${{ parameters.projectName }}</description>
+            <keepDependencies>false</keepDependencies>
+            <definition class="org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition" plugin="workflow-cps">
+              <scm class="hudson.plugins.git.GitSCM" plugin="git">
+                <userRemoteConfigs>
+                  <hudson.plugins.git.UserRemoteConfig>
+                    <url>${{ steps.publish.output.remoteUrl }}</url>
+                    <credentialsId>${{ parameters.jenkinsCredentialsId }}</credentialsId>
+                  </hudson.plugins.git.UserRemoteConfig>
+                </userRemoteConfigs>
+                <branches>
+                  <hudson.plugins.git.BranchSpec>
+                    <name>*/main</name>
+                  </hudson.plugins.git.BranchSpec>
+                </branches>
+              </scm>
+              <scriptPath>Jenkinsfile</scriptPath>
+              <lightweight>true</lightweight>
+            </definition>
+            <triggers/>
+            <disabled>false</disabled>
+          </flow-definition>
+
+    - id: register
+      name: Register in Catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: '/catalog-info.yaml'
+
+  output:
+    links:
+      - title: Repository
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Open in catalog
+        url: ${{ steps.register.output.catalogEntityRef }}

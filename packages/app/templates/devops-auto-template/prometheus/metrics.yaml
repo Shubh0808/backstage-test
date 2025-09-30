@@ -1,0 +1,8 @@
+# Prometheus metrics config example
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'app'
+    static_configs:
+      - targets: ['localhost:3000']

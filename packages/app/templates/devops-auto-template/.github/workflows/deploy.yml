@@ -1,0 +1,19 @@
+name: Deploy Application
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Deploy with Docker
+        run: |
+          docker pull ${{ secrets.DOCKER_USERNAME }}/{{ github.event.repository.name }}:latest
+          docker run -d -p 8080:8080 ${{ secrets.DOCKER_USERNAME }}/{{ github.event.repository.name }}:latest

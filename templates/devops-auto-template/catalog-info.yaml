@@ -1,0 +1,22 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: jenkins-testing
+  description: Example service scaffolded with Jenkins integration
+  annotations:
+    # Points the catalog to the code in Azure Repos
+    backstage.io/source-location: url:https://dev.azure.com/kshubham0581/Backstage/_git/jenkins-testing
+
+    # Azure DevOps org and repo context for the plugin
+    dev.azure.com/host-org: dev.azure.com/kshubham0581
+    dev.azure.com/project-repo: Backstage/jenkins-testing
+
+    # Optional: show the README from Azure Repos on the entity page
+    dev.azure.com/readme-path: /README.md
+
+    # Optional: if multiple build definitions exist, uncomment and set by name (or quote if it contains spaces)
+    # dev.azure.com/build-definition: "my-pipeline"
+spec:
+  type: service
+  owner: user:guest
+  lifecycle: experimental
