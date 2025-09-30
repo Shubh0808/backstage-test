@@ -1,11 +1,11 @@
 ﻿apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: REPO
-  description: Example service scaffolded with Jenkins integration
+  name: ${{ parameters.projectName }}-${{ steps.generateUuid.output.uuid }}
+  description: An example of a Backstage application.
   annotations:
-    jenkins.io/job-full-name: "teamA/REPO"
+    jenkins.io/job-full-name: "${{ parameters.projectName }}-${{ steps.generateUuid.output.uuid }}"
 spec:
-  type: service
-  owner: user:guest
+  type: website
+  owner: team@example.com
   lifecycle: experimental
